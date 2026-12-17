@@ -3,15 +3,16 @@
 
 Jieun Song · Master’s thesis defense · POSTECH
 
-[View the 40-page PDF](Defense_slides_print.pdf) · [Download the interactive deck (ZIP)](https://github.com/zieuns/thesis-defense/archive/refs/heads/main.zip)
+**[Open the interactive presentation](https://zieuns.github.io/thesis-defense/)** · [View the 40-page PDF](Defense_slides_print.pdf) · [Download the interactive deck (ZIP)](https://github.com/zieuns/thesis-defense/archive/refs/heads/main.zip)
 
 The 36-slide presentation explores whether workers who intend to leave their jobs actually move, how exposure to robots and large language models changes when they move, and how those changes relate to hourly wages. The slides are in English, with speaker notes in Korean.
 
 ## Start here
 
-1. Download and extract the ZIP. Keep the files and `assets/` folder together.
-2. Open **`index.html`** in a browser to view the slides. No installation or local server is required.
-3. To present, press **P** in the slide window. Allow pop-ups if prompted. Keep the presenter window on your own screen and share only the slide window with the audience.
+1. [Open the slides in your browser](https://zieuns.github.io/thesis-defense/) and use the arrow keys to navigate. No download is required.
+2. To present, press **P** in the slide window. Allow pop-ups if prompted. Keep the presenter window on your own screen and share only the slide window with the audience.
+
+For an offline copy, download and extract the ZIP, keep the files and `assets/` folder together, and open `index.html` in a browser.
 
 ## How the files work together
 
