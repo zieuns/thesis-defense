@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>발표자 화면 · Defense</title>
+<style>
+@font-face{font-family:'IBM Plex Sans KR';src:url('assets/fonts/IBMPlexSansKR-Regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'IBM Plex Sans KR';src:url('assets/fonts/IBMPlexSansKR-SemiBold.woff2') format('woff2');font-weight:600}
+:root{--bg:#16131a;--panel:#211d26;--line:#3a3340;--ink:#f3eef3;--mute:#a79fab;--red:#A61955;--ok:#5fbf8f;--warn:#e7b04c;--bad:#ef6b7b;--lw:900px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden}
+.wrap{display:grid;grid-template-columns:var(--lw) 14px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:0;row-gap:12px;height:100%;padding:12px}
+.bar{grid-column:1/4;display:flex;align-items:center;gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.clock{font-size:36px;font-weight:600;font-variant-numeric:tabular-nums;min-width:130px}
+.kv{display:flex;flex-direction:column;gap:2px}
+.kv .k{font-size:12px;color:var(--mute)}
+.kv .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.bad{color:var(--bad)}
+.sp{flex:1}
+.slk{flex:0 1 520px;min-width:280px;display:flex;flex-direction:column;gap:7px}
+.slrow{display:flex;align-items:center;gap:12px}
+.slrow .tl{font-size:12px;color:var(--mute);width:62px;flex:none;text-align:right}
+.slbar{position:relative;flex:1;height:14px;border-radius:7px;background:#2c2632;border:1px solid var(--line);overflow:hidden}
+.slbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:var(--ok);transition:width .25s linear,background .2s}
+.slbar.warn i{background:var(--warn)} .slbar.bad i{background:var(--bad)} .slbar.off i{width:0!important}
+#sl,#tot{min-width:118px;font-size:16px}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:#2c2632;border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer}
+select{max-width:170px;padding:7px 8px}
+button:hover,select:hover{border-color:var(--red)}
+button.pri{background:var(--red);border-color:var(--red)}
+.conn{font-size:12px;color:var(--mute)} .conn.on{color:var(--ok)}
+.left{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.lab{font-size:12px;color:var(--mute);display:flex;gap:10px;align-items:center;min-height:22px}
+.lab b{color:var(--ink);font-weight:600}
+.frame{position:relative;width:100%;aspect-ratio:var(--ar,16/9);background:#000;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.frame iframe{position:absolute;left:0;top:0;width:var(--vw,1920px);height:var(--vh,1080px);border:0;transform-origin:0 0}
+.frame.big{outline:2px solid var(--red);outline-offset:-1px}
+.strip{display:grid;grid-template-columns:repeat(3,var(--tw,1fr));justify-content:center;gap:10px}
+.strip.hide{display:none}
+.th{display:flex;flex-direction:column;gap:4px;min-width:0}
+.th .frame iframe{pointer-events:none}
+.th .frame .hit{position:absolute;inset:0;cursor:pointer}
+.th.now .frame{outline:2px solid var(--red);outline-offset:-1px}
+.th .cap{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+.th.now .cap b{color:var(--ink)}
+.th.none .frame{opacity:.25}
+/* 영역 조절 바 */
+.split{grid-row:2;grid-column:2;cursor:col-resize;display:flex;justify-content:center;touch-action:none}
+.split::before{content:'';width:4px;margin:30px 0;border-radius:2px;background:var(--line);transition:background .15s}
+.split:hover::before,.split.drag::before{background:var(--red)}
+body.dragging,body.dragging *{cursor:col-resize!important;user-select:none}
+body.dragging iframe{pointer-events:none}
+.right{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.notes{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;overflow:auto;line-height:1.8;white-space:pre-wrap;word-break:keep-all}
+.notes.empty{color:var(--mute)}
+.notes strong{font-weight:600;color:#fff}
+textarea.notes{font:inherit;color:var(--ink);resize:none;outline:none;border-color:var(--red)}
+.tin{width:62px;font:inherit;font-size:14px;color:var(--ink);background:#2c2632;border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.st{font-size:12px;color:var(--mute)} .st.dirty{color:var(--warn)} .st.saved{color:var(--ok)}
+.edonly{display:none} .editing .edonly{display:inline-flex;align-items:center;gap:6px}
+.editing .viewonly{display:none}
+.hint{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="slk">
+      <div class="slrow"><span class="tl">전체</span><div class="slbar" id="totbar"><i id="totfill"></i></div><span class="v" id="tot">0:00 / 20:00</span></div>
+      <div class="slrow"><span class="tl">이 슬라이드</span><div class="slbar" id="slbar"><i id="slfill"></i></div><span class="v" id="sl">—</span></div>
+    </div>
+    <div class="kv"><span class="k">쪽</span><span class="v" id="pg">—</span></div>
+    <div class="kv"><span class="k">포인터 (오른쪽 버튼)</span><span class="v" id="pm">하이라이팅</span></div>
+    <div class="sp"></div>
+    <button id="bStart">시작</button><button id="bReset">초기화</button>
+    <span class="conn" id="conn">발표 창 연결 대기</span>
+  </div>
+  <div class="left" id="left">
+    <div class="lab"><b>현재 슬라이드</b><span>마우스를 올리거나 누르면 발표 화면에 그대로 반영됩니다 · 오른쪽 버튼: 포인터 전환</span></div>
+    <div class="frame big" id="fCur"><iframe id="cur" src="index.html?preview#cover"></iframe></div>
+    <div class="strip">
+      <div class="th" id="tPrev"><div class="cap"><span>이전</span><span class="id"></span></div><div class="frame"><iframe src="index.html?preview#cover" tabindex="-1"></iframe><div class="hit" data-d="-1"></div></div></div>
+      <div class="th now" id="tNow"><div class="cap"><b>현재</b><span class="id"></span></div><div class="frame"><iframe src="index.html?preview#cover" tabindex="-1"></iframe></div></div>
+      <div class="th" id="tNext"><div class="cap"><span>다음</span><span class="id"></span></div><div class="frame"><iframe src="index.html?preview#ch1" tabindex="-1"></iframe><div class="hit" data-d="1"></div></div></div>
+    </div>
+  </div>
+  <div class="split" id="split" title="끌어서 슬라이드와 대본 영역 조절 · 두 번 누르면 기본값"></div>
+  <div class="right" id="right">
+    <div class="lab">
+      <b>대본</b>
+      <span class="edonly">목표 <input class="tin" id="tIn" type="number" min="0" step="5">초</span>
+      <span class="sp"></span>
+      <span class="st" id="st"></span>
+      <button id="bMinus">가−</button><button id="bPlus">가+</button>
+      <button id="bEdit">편집</button>
+      <button id="bSave" class="pri">저장</button>
+    </div>
+    <div class="notes empty viewonly" id="notes">대본 미작성</div>
+    <textarea class="notes edonly" id="ed" spellcheck="false" placeholder="이 슬라이드의 대본을 입력하세요"></textarea>
+    <div class="hint">넘기기 → ↓ PageDown Space · 뒤로 ← ↑ PageUp · 편집 중에는 화살표·Space가 글쓰기에 쓰입니다 · ⌘B 볼드 · ⌘S 저장</div>
+  </div>
+</div>
+
+<script src="notes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const BASE = window.DECK_NOTES || {};
+  const NOTES = JSON.parse(JSON.stringify(BASE));
+  const DKEY = 'deck-notes-draft-v1.2';
+  let drafts = {}; try { const saved = localStorage.getItem(DKEY);
+    drafts = JSON.parse(saved ?? localStorage.getItem('deck-notes-draft') ?? '{}');
+    if (saved === null) for (const id of ['ch4-2','ch4-3','ch4-4','ch4-5','ch5-1','ch5-2']) delete drafts[id]; } catch (e) {}
+  if (drafts['app-c'] && !drafts['app-e']) {
+    const prev = drafts['app-c'];
+    drafts['app-e'] = {...prev, s: (prev.s || '').replaceAll('부록 C', '부록 E').replaceAll('Appendix C', 'Appendix E')};
+  }
+  if (drafts['app-d'] && !drafts['figure-5']) drafts['figure-5'] = drafts['app-d'];
+  delete drafts['app-c'];
+  delete drafts['app-d'];
+  Object.assign(NOTES, drafts);
+
+  const cur = $('cur');
+  const thumbs = { prev: $('tPrev'), now: $('tNow'), next: $('tNext') };
+  const tf = k => thumbs[k].querySelector('iframe');
+  const fmt = s => { const neg = s < 0; s = Math.abs(Math.round(s)); return (neg ? '−' : '') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const fmt2 = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
+
+  // ── 영역 배치: 슬라이드 열 폭 = 사용자가 정한 폭(최대: 창 높이에 맞는 폭) ──
+  let userLw = +ls('deck-lw') || 0;
+  // 기본 폭: 큰 슬라이드 + 아래 세 칸이 창 높이에 딱 맞는 폭
+  // 그보다 넓히면 큰 슬라이드가 커지고 아래 세 칸이 작아짐(너무 작아지면 숨김). 대본은 최소 160px
+  const H = () => $('left').clientHeight;
+  // 발표 화면 크기 (발표 창이 알려 줌). 미리보기를 같은 크기로 그려서 포인터 위치가 정확히 맞게 함
+  let VW = 1920, VH = 1080; const R = () => VH / VW;
+  const setView = (w, h) => {
+    if (!w || !h || (w === VW && h === VH)) return;
+    VW = w; VH = h; const st = document.documentElement.style;
+    st.setProperty('--vw', w + 'px'); st.setProperty('--vh', h + 'px'); st.setProperty('--ar', w + '/' + h);
+    layout();
+  };
+  const fitDefault = () => ((H() - 64) / R() + 20 / 3) * 3 / 4;
+  const maxLw = () => Math.min((H() - 30) / R(), innerWidth - 24 - 14 - 160);
+  function layout() {
+    const lw = Math.max(320, Math.min(userLw || Math.min(fitDefault(), maxLw()), maxLw()));
+    document.documentElement.style.setProperty('--lw', Math.floor(lw) + 'px');
+    const room = H() - 30 - lw * R() - 8 - 22 - 4;          // 아래 세 칸에 남는 높이
+    const tw = Math.min((lw - 20) / 3, room / R());
+    const strip = document.querySelector('.strip');
+    strip.classList.toggle('hide', tw < 110);
+    strip.style.setProperty('--tw', Math.max(0, Math.floor(tw)) + 'px');
+    requestAnimationFrame(() => document.querySelectorAll('.frame').forEach(f => { f.querySelector('iframe').style.transform = `scale(${f.clientWidth / VW})`; }));
+  }
+  addEventListener('resize', layout); layout();
+  const sp = $('split');
+  sp.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); sp.setPointerCapture(ev.pointerId); sp.classList.add('drag'); document.body.classList.add('dragging');
+    const move = e => { userLw = Math.max(320, Math.min(e.clientX - 12, maxLw())); layout(); };
+    const upH = () => { sp.classList.remove('drag'); document.body.classList.remove('dragging'); sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', upH); ls('deck-lw', String(Math.round(userLw))); };
+    sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', upH);
+  });
+  sp.addEventListener('dblclick', () => { userLw = 0; ls('deck-lw', '0'); layout(); });
+
+  // ── 발표 창과 통신 ──
+  const main = window.opener;
+  const toMain = m => { try { if (main && !main.closed) main.postMessage(Object.assign({ __deck: 1 }, m), '*'); } catch (e) {} };
+  const toWin = (w, m) => { try { w.postMessage(Object.assign({ __deck: 1 }, m), '*'); } catch (e) {} };
+
+  let ids = [], idx = -1, curId = null, lastSeen = 0, mode = 'laser';
+  const showMode = m => { mode = m; $('pm').textContent = m === 'laser' ? '하이라이팅' : '화살표'; };
+  let running = false, t0 = 0, acc = 0, slideStart = 0;
+  const elapsed = () => acc + (running ? (performance.now() - t0) / 1000 : 0);
+  const start = () => { if (!running) { running = true; t0 = performance.now(); $('bStart').textContent = '일시정지'; } };
+  const pause = () => { if (running) { acc = elapsed(); running = false; $('bStart').textContent = '계속'; } };
+  $('bStart').onclick = () => (running ? pause() : start());
+  $('bReset').onclick = () => { if (!confirm('타이머를 0으로 되돌릴까요?')) return; running = false; acc = 0; slideStart = 0; $('bStart').textContent = '시작'; };
+
+  let fs = +ls('deck-notes-fs') || 24;
+  const setFs = v => { fs = Math.max(14, Math.min(44, v)); $('notes').style.fontSize = $('ed').style.fontSize = fs + 'px'; ls('deck-notes-fs', String(fs)); };
+  $('bMinus').onclick = () => setFs(fs - 2); $('bPlus').onclick = () => setFs(fs + 2); setFs(fs);
+
+  const want = { prev: null, now: null, next: null };
+  const sendThumbs = () => { for (const k of ['prev', 'now', 'next']) if (want[k]) toWin(tf(k).contentWindow, { type: 'goto', id: want[k] }); };
+
+  const escHtml = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const fmtNotesHtml = s => escHtml(s).replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+
+  function renderNotes() {
+    const n = NOTES[curId] || {};
+    const box = $('notes');
+    if (n.s) box.innerHTML = fmtNotesHtml(n.s);
+    else box.textContent = '대본 미작성';
+    box.classList.toggle('empty', !n.s); box.scrollTop = 0;
+    $('ed').value = n.s || ''; $('tIn').value = n.t || 0;
+  }
+  function show(i, id, list) {
+    lastSeen = Date.now();
+    if (list) ids = list;
+    if (id === curId) return;
+    if (curId === 'cover' && id !== 'cover' && !running && acc === 0) start();   // 표지에서 넘기면 자동 시작
+    idx = i; curId = id; slideStart = elapsed();
+    toWin(cur.contentWindow, { type: 'goto', id });
+    const pid = ids[i - 1], nid = ids[i + 1];
+    want.prev = pid || id; want.now = id; want.next = nid || id;
+    thumbs.prev.classList.toggle('none', !pid); thumbs.next.classList.toggle('none', !nid);
+    thumbs.prev.querySelector('.id').textContent = pid ? i + ' · ' + pid : '—';
+    thumbs.now.querySelector('.id').textContent = (i + 1) + ' · ' + id;
+    thumbs.next.querySelector('.id').textContent = nid ? (i + 2) + ' · ' + nid : '(마지막)';
+    sendThumbs();
+    $('pg').textContent = (i + 1) + ' / ' + ids.length;
+    renderNotes(); tick();
+  }
+
+  function tick() {
+    const e = elapsed();
+    // 전체 바: 발표 제한 20분 대비 (18분까지 초록, 그 뒤 노랑, 20분 넘으면 빨강)
+    const LIMIT = 20 * 60;
+    const tcls = e > LIMIT ? 'bad' : e > LIMIT - 120 ? 'warn' : 'ok';
+    $('totbar').className = 'slbar ' + tcls;
+    $('totfill').style.width = Math.min(100, e / LIMIT * 100) + '%';
+    $('tot').textContent = e > LIMIT ? '초과 +' + fmt(e - LIMIT) : fmt(e) + ' / 20:00';
+    $('tot').className = 'v ' + tcls;
+    if (idx >= 0) {
+      // 이 슬라이드 경과 바: 목표 시간 대비 채움 (80%↑ 노랑, 초과 빨강)
+      const n = NOTES[curId] || {}, tgt = n.t || 0, onSlide = e - slideStart;
+      const cls = tgt === 0 ? 'off' : onSlide > tgt ? 'bad' : onSlide > tgt * 0.8 ? 'warn' : 'ok';
+      $('slbar').className = 'slbar ' + cls;
+      $('slfill').style.width = tgt ? Math.min(100, onSlide / tgt * 100) + '%' : '0';
+      $('sl').textContent = tgt ? (onSlide > tgt ? '초과 +' + fmt(onSlide - tgt) : fmt(onSlide) + ' / ' + fmt(tgt)) : '목표 없음';
+      $('sl').className = 'v ' + (cls === 'off' ? '' : cls);
+    }
+    const on = Date.now() - lastSeen < 5000;
+    $('conn').textContent = on ? '발표 창 연결됨' : '발표 창 연결 대기';
+    $('conn').classList.toggle('on', on);
+  }
+  setInterval(tick, 250);
+
+  // ── 대본 편집·저장 ──
+  const right = $('right');
+  const setStatus = () => {
+    const n = Object.keys(drafts).length, st = $('st');
+    if (n) { st.textContent = `저장 안 된 수정 ${n}쪽`; st.className = 'st dirty'; }
+    else if (!st.classList.contains('saved')) { st.textContent = ''; st.className = 'st'; }
+  };
+  setStatus();
+  const keepDraft = () => {
+    if (!curId) return;
+    NOTES[curId] = { t: Math.max(0, +$('tIn').value || 0), s: $('ed').value };
+    drafts[curId] = NOTES[curId]; ls(DKEY, JSON.stringify(drafts));
+    $('st').classList.remove('saved'); setStatus();
+  };
+  $('ed').addEventListener('input', keepDraft); $('tIn').addEventListener('input', keepDraft);
+  $('bEdit').onclick = () => {
+    const on = !right.classList.contains('editing');
+    right.classList.toggle('editing', on); $('bEdit').textContent = on ? '편집 끝' : '편집';
+    renderNotes(); if (on) $('ed').focus();
+  };
+
+  // 파일 핸들은 IndexedDB에 보관 → 다음부터 저장 버튼만 누르면 같은 notes.js에 덮어씀
+  const idb = (fn) => new Promise((res, rej) => {
+    const r = indexedDB.open('deck-presenter', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+    r.onerror = () => rej(r.error);
+  });
+  const fileText = () => {
+    const order = ids.length ? ids.filter(id => NOTES[id]).concat(Object.keys(NOTES).filter(id => !ids.includes(id))) : Object.keys(NOTES);
+    return '// 발표 대본 — 발표자 화면(presenter.html)에서 편집·저장합니다. t = 목표 시간(초), s = 대본\nwindow.DECK_NOTES = {\n' +
+      order.map(id => '  ' + JSON.stringify(id) + ': ' + JSON.stringify(NOTES[id])).join(',\n') + '\n};\n';
+  };
+  async function save() {
+    if (right.classList.contains('editing')) keepDraft();
+    const text = fileText(), st = $('st');
+    try {
+      if (window.showSaveFilePicker) {
+        let h = null; try { h = await idb(s => s.get('notesHandle')); } catch (e) {}
+        if (h && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null;
+        if (!h) {
+          alert('처음 한 번만: 다음 창에서 디펜스_HTML 폴더의 notes.js를 골라 덮어쓰기 해 주세요.');
+          h = await showSaveFilePicker({ suggestedName: 'notes.js', types: [{ description: 'JavaScript', accept: { 'text/javascript': ['.js'] } }] });
+          try { await idb(s => s.put(h, 'notesHandle')); } catch (e) {}
+        }
+        const w = await h.createWritable(); await w.write(text); await w.close();
+        drafts = {}; ls(DKEY, '{}');
+        const t = new Date(); st.textContent = `저장됨 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} · ${h.name}`; st.className = 'st saved';
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); a.download = 'notes.js'; a.click();
+        st.textContent = '이 브라우저는 바로 저장이 안 되어 다운로드 폴더에 notes.js를 내려받았습니다. 디펜스_HTML 폴더의 notes.js와 바꿔 주세요'; st.className = 'st dirty';
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      st.textContent = '저장 실패: ' + (e && e.message || e); st.className = 'st dirty';
+    }
+  }
+  $('bSave').onclick = save;
+
+  // ── 메시지 ──
+  addEventListener('message', ev => {
+    const m = ev.data || {}; if (!m.__deck) return;
+    if (ev.source === main) {
+      if (m.type === 'slide') { setView(m.vw, m.vh); show(m.i, m.id, m.ids); if (m.mode && m.mode !== mode) { showMode(m.mode); toWin(cur.contentWindow, { type: 'ptrmode', mode: m.mode }); } }
+      else if (m.type === 'click') toWin(cur.contentWindow, m);
+      else if (m.type === 'ptrmode') { showMode(m.mode); toWin(cur.contentWindow, m); }
+    } else if (ev.source === cur.contentWindow) {
+      if (m.type === 'key') toMain({ type: 'nav', d: m.d });
+      else if (m.type === 'ptrmode') { showMode(m.mode); toMain(m); }
+      else if (['esc', 'click', 'ptr', 'jump', 'input', 'ikey', 'focus', 'blur', 'press', 'scroll'].includes(m.type)) toMain(m);
+      else if (m.type === 'ready' && curId) { toWin(cur.contentWindow, { type: 'goto', id: curId }); toWin(cur.contentWindow, { type: 'ptrmode', mode }); }
+    } else if (m.type === 'ready') sendThumbs();
+  });
+
+  document.querySelectorAll('.th .hit').forEach(h => h.addEventListener('click', () => toMain({ type: 'nav', d: +h.dataset.d })));
+  // 발표자 창 바깥 부분에서 오른쪽 버튼 → 포인터 전환 (대본 입력칸 제외)
+  addEventListener('contextmenu', ev => {
+    if (ev.target.closest('textarea, input')) return;
+    ev.preventDefault(); const m = mode === 'laser' ? 'arrow' : 'laser'; showMode(m); toMain({ type: 'ptrmode', mode: m }); toWin(cur.contentWindow, { type: 'ptrmode', mode: m });
+  });
+
+  function toggleBoldInTextarea() {
+    const ed = $('ed');
+    let a = ed.selectionStart, b = ed.selectionEnd;
+    if (a === b) return;
+    const v = ed.value, sel = v.slice(a, b);
+    let nv, na, nb;
+    if (a >= 2 && v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') {
+      nv = v.slice(0, a - 2) + sel + v.slice(b + 2);
+      na = a - 2; nb = b - 2;
+    } else if (sel.length >= 4 && sel.startsWith('**') && sel.endsWith('**')) {
+      const inner = sel.slice(2, -2);
+      nv = v.slice(0, a) + inner + v.slice(b);
+      na = a; nb = a + inner.length;
+    } else {
+      nv = v.slice(0, a) + '**' + sel + '**' + v.slice(b);
+      na = a + 2; nb = b + 2;
+    }
+    ed.value = nv;
+    ed.setSelectionRange(na, nb);
+    keepDraft();
+  }
+
+  function toggleBoldInView() {
+    if (!curId) return false;
+    const box = $('notes'), sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+    const range = sel.getRangeAt(0);
+    if (!box.contains(range.commonAncestorContainer)) return false;
+    const n = NOTES[curId] || { t: 0, s: '' };
+    const raw = n.s || '';
+    if (!raw) return false;
+
+    // Map rendered character offsets (excluding ** markers) to raw string indices
+    const rPre = document.createRange();
+    rPre.selectNodeContents(box);
+    rPre.setEnd(range.startContainer, range.startOffset);
+    const vStart = rPre.toString().length;
+    const vLen = range.toString().length;
+    if (!vLen) return false;
+    const vEnd = vStart + vLen;
+
+    const map = [];
+    const re = /\*\*([\s\S]+?)\*\*/g;
+    let last = 0, m;
+    while ((m = re.exec(raw)) !== null) {
+      for (let k = last; k < m.index; k++) map.push(k);
+      for (let k = m.index + 2; k < m.index + 2 + m[1].length; k++) map.push(k);
+      last = m.index + m[0].length;
+    }
+    for (let k = last; k < raw.length; k++) map.push(k);
+
+    const rStart = map[vStart], rEnd = (map[vEnd - 1] ?? raw.length - 1) + 1;
+    if (rStart === undefined || rEnd <= rStart) return false;
+
+    let next;
+    if (rStart >= 2 && raw.slice(rStart - 2, rStart) === '**' && raw.slice(rEnd, rEnd + 2) === '**') {
+      next = raw.slice(0, rStart - 2) + raw.slice(rStart, rEnd) + raw.slice(rEnd + 2);
+    } else {
+      const sub = raw.slice(rStart, rEnd);
+      if (sub.includes('**')) next = raw.slice(0, rStart) + sub.replace(/\*\*/g, '') + raw.slice(rEnd);
+      else next = raw.slice(0, rStart) + '**' + sub + '**' + raw.slice(rEnd);
+    }
+    NOTES[curId] = { t: n.t || 0, s: next };
+    drafts[curId] = NOTES[curId]; ls(DKEY, JSON.stringify(drafts));
+    $('st').classList.remove('saved'); setStatus();
+    renderNotes();
+    return true;
+  }
+
+  addEventListener('keydown', ev => {
+    if ((ev.metaKey || ev.ctrlKey) && (ev.key === 's' || ev.code === 'KeyS')) { ev.preventDefault(); save(); return; }
+    if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'b' || ev.key === 'B' || ev.code === 'KeyB')) {
+      if (right.classList.contains('editing') && document.activeElement === $('ed')) {
+        ev.preventDefault(); toggleBoldInTextarea(); return;
+      }
+      if (toggleBoldInView()) { ev.preventDefault(); return; }
+    }
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target && ev.target.closest && ev.target.closest('select, textarea, input')) return;
+    const k = ev.key;
+    if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(k)) { ev.preventDefault(); toMain({ type: 'nav', d: ev.shiftKey && k === ' ' ? -1 : 1 }); }
+    else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(k)) { ev.preventDefault(); toMain({ type: 'nav', d: -1 }); }
+    else if (k === 'Escape') { toMain({ type: 'esc' }); toWin(cur.contentWindow, { type: 'esc' }); }
+  });
+
+  toMain({ type: 'hello' });
+  setInterval(() => toMain({ type: 'hello' }), 2000);
+})();
+</script>
+</body>
+</html>
