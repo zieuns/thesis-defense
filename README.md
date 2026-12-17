@@ -23,13 +23,6 @@ The 36-slide presentation explores whether workers who intend to leave their job
 | [`assets/`](assets/) | Images and fonts | Contains the figures, photographs, logos, Korean fonts and font license used by the presentation. |
 | [`Defense_slides_print.pdf`](Defense_slides_print.pdf) | Print edition | Includes selected tabs and expanded figures as separate pages so readers can see them without clicking. |
 
-## Explore the slides
-
-- **Compare the results.** On slides 24–26, hover over **Positive**, **Negative** or **n.s.** to highlight coefficients by direction and statistical significance. On slide 26, hover over the Robot and LLM interpretations to see the corresponding estimates.
-- **Reveal the summary.** On slide 28, click **Occurrence of Labor Mobility** or **Outcomes of Labor Mobility** to show the takeaway. Click again to hide it.
-- **Look up an occupation.** Open **Appendix A** and search the 153 occupational groups by code or title. Filter the results by exposure group.
-- **Follow the thesis numbering.** The Appendix menu opens with **Figure 5** (Exposure Concentration), followed by **Appendix A** (occupations), **B** (annual transition rates), **E** (candidate occupations) and **Q&A**.
-
 ## Present and rehearse
 
 The large slide preview in the presenter window mirrors clicks and pointer movements to the audience screen. Use the previous and next thumbnails to navigate. The slide timer turns yellow at 80% of the target time and red when you go over.
