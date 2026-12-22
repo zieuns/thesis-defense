@@ -1,5 +1,5 @@
-# Job Transitions under Robot and LLM Exposure
-**Evidence from the Korean Labor and Income Panel Study**
+# Labor Market Readiness for Technological Change:
+**Focusing on Exposure to Robots and Large Language Models**
 
 Jieun Song · Master’s thesis defense · POSTECH
 
